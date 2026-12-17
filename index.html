@@ -1,0 +1,2386 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CYBER-HUD BROADCAST STUDIO · v2.2 ZERO START & LIVE SYNC</title>
+  <style>
+    :root {
+      --bg-deep: #060b14;
+      --bg-panel: #0c1524;
+      --bg-card: #101d30;
+      --bg-input: #08101c;
+      --border-subtle: rgba(56, 189, 248, 0.18);
+      --border-strong: rgba(56, 189, 248, 0.48);
+      --cyan: #22d3ee;
+      --cyan-bright: #67e8f9;
+      --pink: #ff2a78;
+      --pink-glow: rgba(255, 42, 120, 0.35);
+      --blue-team: #1d4ed8;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+      background-color: var(--bg-deep);
+      background-image:
+        linear-gradient(rgba(34, 211, 238, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(34, 211, 238, 0.04) 1px, transparent 1px);
+      background-size: 28px 28px;
+      color: var(--text-main);
+      min-height: 100vh;
+      padding: 18px 22px 34px;
+    }
+
+    body.overlay-mode {
+      background: transparent !important;
+      padding: 0 !important;
+      overflow: hidden;
+    }
+
+    body.overlay-mode .studio-shell {
+      display: none !important;
+    }
+
+    .live-overlay-layer {
+      display: none;
+    }
+
+    body.overlay-mode .live-overlay-layer {
+      display: block;
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+    }
+
+    .app-container {
+      max-width: 1520px;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border-subtle);
+      margin-bottom: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      border: 1.5px solid var(--cyan);
+      background: radial-gradient(circle at center, rgba(34, 211, 238, 0.22), rgba(12, 21, 36, 0.9));
+      display: grid;
+      place-items: center;
+      box-shadow: 0 0 16px rgba(34, 211, 238, 0.25);
+      color: var(--cyan);
+      font-weight: 900;
+      font-size: 18px;
+    }
+
+    .brand-title {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .brand-title span {
+      color: var(--cyan);
+    }
+
+    .brand-subtitle {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .overlay-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .overlay-link-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: var(--cyan-bright);
+      min-width: 300px;
+      max-width: 520px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .btn {
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card);
+      color: var(--text-main);
+      border-radius: 8px;
+      padding: 8px 13px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn:hover {
+      border-color: var(--cyan);
+      color: var(--cyan-bright);
+    }
+
+    .btn-cyan {
+      border-color: var(--cyan);
+      background: rgba(34, 211, 238, 0.14);
+      color: var(--cyan-bright);
+    }
+
+    .btn-pink {
+      background: linear-gradient(135deg, #ff2a78, #e11d48);
+      border: none;
+      color: #fff;
+      box-shadow: 0 0 18px var(--pink-glow);
+    }
+
+    .btn-pink:hover {
+      filter: brightness(1.1);
+      color: #fff;
+    }
+
+    .btn-green {
+      background: rgba(16, 185, 129, 0.18);
+      border: 1px solid var(--green);
+      color: #6ee7b7;
+    }
+
+    .btn-amber {
+      background: rgba(245, 158, 11, 0.18);
+      border: 1px solid var(--amber);
+      color: #fcd34d;
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(239, 68, 68, 0.65);
+      color: #fca5a5;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.55);
+      color: #34d399;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #34d399;
+      box-shadow: 0 0 10px #34d399;
+    }
+
+    .nav-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .nav-tab {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .nav-tab.active {
+      background: rgba(34, 211, 238, 0.12);
+      border-color: var(--cyan);
+      color: var(--cyan-bright);
+      box-shadow: 0 0 14px rgba(34, 211, 238, 0.18);
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 455px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 1180px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .left-stack, .right-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    .panel-title {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cyan-bright);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .sub-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .team-block {
+      margin-bottom: 14px;
+    }
+
+    .team-row {
+      display: grid;
+      grid-template-columns: 1fr 42px 64px 136px;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .input-text, .input-file-display {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 7px;
+      padding: 8px 10px;
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 700;
+      outline: none;
+      white-space: pre;
+    }
+
+    .input-text:focus {
+      border-color: var(--cyan);
+    }
+
+    .color-swatch-wrap {
+      position: relative;
+      width: 42px;
+      height: 35px;
+      border-radius: 7px;
+      border: 1px solid var(--border-subtle);
+      overflow: hidden;
+      background: var(--bg-input);
+    }
+
+    .color-swatch-wrap input[type="color"] {
+      position: absolute;
+      inset: -6px;
+      width: 58px;
+      height: 48px;
+      border: none;
+      cursor: pointer;
+      background: transparent;
+    }
+
+    .step-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+    }
+
+    .step-btn {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      border-radius: 6px;
+      padding: 7px 0;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .step-btn:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .score-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 7px;
+      padding: 6px 8px;
+      text-align: center;
+      font-size: 16px;
+      font-weight: 900;
+      color: #fff;
+    }
+
+    .quick-events-box {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .quick-events-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+      margin-top: 8px;
+    }
+
+    .clock-display-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .clock-digits {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 36px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      color: #fff;
+      text-shadow: 0 0 18px rgba(34, 211, 238, 0.25);
+    }
+
+    .period-badge {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--cyan);
+    }
+
+    .added-badge {
+      background: rgba(245, 158, 11, 0.15);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #fbbf24;
+    }
+
+    .clock-state-badge {
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(16, 185, 129, 0.55);
+      color: #34d399;
+    }
+
+    .clock-state-badge.paused {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: rgba(245, 158, 11, 0.55);
+      color: #fbbf24;
+    }
+
+    .clock-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+
+    .added-btns {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .added-btn {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      border-radius: 6px;
+      padding: 6px 4px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .added-btn.active {
+      border-color: var(--amber);
+      color: #fbbf24;
+      background: rgba(245, 158, 11, 0.16);
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .checkbox-row input {
+      accent-color: var(--cyan);
+      width: 15px;
+      height: 15px;
+    }
+
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .slider-header span.val {
+      color: var(--cyan-bright);
+      font-weight: 800;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--cyan);
+      cursor: pointer;
+      margin-bottom: 12px;
+    }
+
+    .file-upload-row {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .active-sponsors-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 8px;
+      margin-bottom: 12px;
+      padding: 8px;
+      border-radius: 8px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      min-height: 42px;
+    }
+
+    .active-sponsor-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(16, 29, 48, 0.95);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      font-size: 11px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .remove-sponsor-x {
+      border: none;
+      background: rgba(239, 68, 68, 0.25);
+      color: #fca5a5;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      font-size: 11px;
+      font-weight: 900;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-grid;
+      place-items: center;
+    }
+
+    .remove-sponsor-x:hover {
+      background: rgba(239, 68, 68, 0.65);
+      color: #fff;
+    }
+
+    .add-sponsor-inline {
+      display: grid;
+      grid-template-columns: 1fr 40px auto;
+      gap: 7px;
+      align-items: center;
+    }
+
+    .preview-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2px solid var(--cyan);
+      box-shadow: 0 0 28px rgba(34, 211, 238, 0.22);
+      background: #040911;
+    }
+
+    .pitch-bg {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 50% 55%, rgba(34, 197, 94, 0.24), transparent 62%),
+        repeating-linear-gradient(
+          90deg,
+          rgba(21, 128, 61, 0.34) 0px,
+          rgba(21, 128, 61, 0.34) 48px,
+          rgba(22, 101, 52, 0.42) 48px,
+          rgba(22, 101, 52, 0.42) 96px
+        ),
+        linear-gradient(180deg, #0b1829 0%, #102a1d 34%, #14532d 100%);
+    }
+
+    .pitch-lines {
+      position: absolute;
+      inset: 14% 7%;
+      border: 2px solid rgba(255, 255, 255, 0.24);
+      border-radius: 4px;
+      pointer-events: none;
+    }
+
+    .pitch-lines::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: rgba(255, 255, 255, 0.22);
+      transform: translateX(-50%);
+    }
+
+    .pitch-lines::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 92px;
+      height: 92px;
+      border: 2px solid rgba(255, 255, 255, 0.22);
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    .hud-scoreboard {
+      position: absolute;
+      top: 18px;
+      left: 18px;
+      z-index: 6;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transform-origin: top left;
+      transition: transform 0.15s ease;
+      filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.65));
+    }
+
+    .hud-score-main {
+      display: flex;
+      align-items: stretch;
+      background: rgba(7, 15, 29, 0.94);
+      border: 1px solid rgba(34, 211, 238, 0.72);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .hud-team-cards {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+
+    .hud-card-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 10px;
+      height: 14px;
+      padding: 0 2px;
+      border-radius: 2px;
+      font-size: 9px;
+      font-weight: 900;
+      line-height: 1;
+      box-shadow: 0 0 6px rgba(0, 0, 0, 0.45);
+    }
+
+    .hud-card-yellow {
+      background: #facc15;
+      color: #111827;
+      border: 1px solid #fef08a;
+    }
+
+    .hud-card-red {
+      background: #ef4444;
+      color: #ffffff;
+      border: 1px solid #fca5a5;
+    }
+
+    .hud-team-home {
+      background: var(--pink);
+      color: #fff;
+      font-weight: 900;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      padding: 6px 10px;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      white-space: nowrap;
+    }
+
+    .hud-score-num {
+      padding: 5px 10px;
+      font-size: 15px;
+      font-weight: 900;
+      color: #fff;
+      background: rgba(15, 23, 42, 0.96);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .hud-score-sep {
+      color: var(--cyan);
+      font-weight: 900;
+    }
+
+    .hud-team-away {
+      background: var(--blue-team);
+      color: #fff;
+      font-weight: 900;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      padding: 6px 10px;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      white-space: nowrap;
+    }
+
+    .hud-clock-strip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      align-self: flex-start;
+      background: rgba(6, 12, 24, 0.92);
+      border: 1px solid rgba(34, 211, 238, 0.45);
+      border-radius: 5px;
+      padding: 3px 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--cyan-bright);
+    }
+
+    .hud-clock-strip .added-live {
+      color: #fbbf24;
+    }
+
+    .hud-penalties-vignette {
+      position: absolute;
+      left: 50%;
+      bottom: 52px;
+      transform: translateX(-50%);
+      z-index: 12;
+      display: inline-flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 14px;
+      background: linear-gradient(90deg, rgba(6, 12, 24, 0.96), rgba(13, 25, 46, 0.96), rgba(6, 12, 24, 0.96));
+      border: 1.5px solid var(--cyan);
+      border-radius: 8px;
+      padding: 7px 16px;
+      box-shadow: 0 0 22px rgba(34, 211, 238, 0.32), 0 8px 20px rgba(0, 0, 0, 0.75);
+      white-space: nowrap;
+    }
+
+    .hud-pen-sep {
+      width: 1px;
+      height: 18px;
+      background: rgba(34, 211, 238, 0.35);
+    }
+
+    .hud-pen-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #f8fafc;
+    }
+
+    .hud-pen-team {
+      min-width: 68px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      white-space: pre;
+    }
+
+    .hud-pen-dots {
+      display: flex;
+      gap: 4px;
+    }
+
+    .hud-pen-dot {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      font-size: 9px;
+      font-weight: 900;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      background: rgba(15, 23, 42, 0.85);
+      color: var(--text-muted);
+    }
+
+    .hud-pen-dot.goal {
+      background: rgba(16, 185, 129, 0.35);
+      border-color: var(--green);
+      color: #6ee7b7;
+    }
+
+    .hud-pen-dot.miss {
+      background: rgba(239, 68, 68, 0.35);
+      border-color: var(--red);
+      color: #fca5a5;
+    }
+
+    .hud-pen-score {
+      margin-left: 4px;
+      font-family: ui-monospace, monospace;
+      color: var(--cyan-bright);
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .live-alert-banner {
+      position: absolute;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 8;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 18px;
+      border-radius: 999px;
+      background: rgba(6, 12, 24, 0.95);
+      border: 1.5px solid var(--cyan);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #fff;
+      white-space: nowrap;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .live-alert-banner.hidden {
+      opacity: 0;
+      transform: translate(-50%, -8px);
+      pointer-events: none;
+    }
+
+    @keyframes cyberGoalScan {
+      0% {
+        transform: translateX(-120%) skewX(-24deg);
+      }
+      100% {
+        transform: translateX(240%) skewX(-24deg);
+      }
+    }
+
+    @keyframes cyberHudPulse {
+      0%, 100% {
+        box-shadow: 0 0 24px rgba(34, 211, 238, 0.5), 0 0 36px rgba(255, 42, 120, 0.4);
+      }
+      50% {
+        box-shadow: 0 0 38px rgba(34, 211, 238, 0.85), 0 0 54px rgba(255, 42, 120, 0.65);
+      }
+    }
+
+    .goal-banner-wrap {
+      position: absolute;
+      left: 50%;
+      bottom: 56px;
+      transform: translateX(-50%) scale(1);
+      z-index: 14;
+      width: min(78%, 600px);
+      pointer-events: none;
+      opacity: 1;
+      transition: opacity 0.32s cubic-bezier(0.16, 1, 0.3, 1), transform 0.38s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .goal-banner-wrap.hidden {
+      opacity: 0;
+      transform: translate(-50%, 18px) scale(0.86);
+    }
+
+    .goal-banner-box {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(90deg, rgba(6, 14, 28, 0.96), rgba(24, 16, 62, 0.96), rgba(6, 14, 28, 0.96));
+      border: 2px solid var(--cyan);
+      border-left: 5px solid var(--pink);
+      border-right: 5px solid var(--cyan);
+      animation: cyberHudPulse 1.3s ease-in-out infinite;
+      clip-path: polygon(5% 0%, 95% 0%, 100% 50%, 95% 100%, 5% 100%, 0% 50%);
+      padding: 13px 32px;
+      text-align: center;
+    }
+
+    .goal-banner-box::after {
+      content: "";
+      position: absolute;
+      top: -20%;
+      bottom: -20%;
+      width: 36%;
+      left: 0;
+      background: linear-gradient(90deg, transparent, rgba(103, 232, 249, 0.45), rgba(255, 42, 120, 0.35), transparent);
+      animation: cyberGoalScan 1.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+      pointer-events: none;
+    }
+
+    .goal-banner-title {
+      font-size: clamp(20px, 3vw, 32px);
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #fff;
+      text-shadow: 0 0 16px var(--pink);
+    }
+
+    .goal-banner-sub {
+      margin-top: 4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--cyan-bright);
+    }
+
+    .sponsor-ticker-shell {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 8;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      background-color: rgba(6, 12, 24, 0.94);
+      background-size: cover;
+      background-position: center;
+      border-top: 1.5px solid rgba(34, 211, 238, 0.7);
+      overflow: hidden;
+    }
+
+    .sponsor-track-viewport {
+      position: relative;
+      flex: 1;
+      height: 100%;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+    }
+
+    .sponsor-track {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      white-space: nowrap;
+      padding-left: 18px;
+      will-change: transform;
+    }
+
+    .sponsor-track.scrolling {
+      animation: marqueeLoop var(--cycle-duration, 15s) linear infinite;
+    }
+
+    @keyframes marqueeLoop {
+      0% {
+        transform: translateX(0%);
+      }
+      100% {
+        transform: translateX(-50%);
+      }
+    }
+
+    .sponsor-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      font-size: 12px;
+      font-weight: 800;
+      color: #f8fafc;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .sponsor-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .penalty-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 780px) {
+      .penalty-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .penalty-team-card {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 14px;
+    }
+
+    .penalty-dots {
+      display: flex;
+      gap: 8px;
+      margin: 10px 0 12px;
+      flex-wrap: wrap;
+    }
+
+    .pen-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(148, 163, 184, 0.45);
+      background: rgba(15, 23, 42, 0.9);
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--text-muted);
+    }
+
+    .pen-dot.goal {
+      background: rgba(16, 185, 129, 0.25);
+      border-color: var(--green);
+      color: #34d399;
+    }
+
+    .pen-dot.miss {
+      background: rgba(239, 68, 68, 0.25);
+      border-color: var(--red);
+      color: #f87171;
+    }
+
+    .tab-view.hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="live-overlay-layer" id="liveOverlayLayer"></div>
+
+  <div class="app-container studio-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">G</div>
+        <div>
+          <div class="brand-title">CYBER-HUD BROADCAST STUDIO <span>· v2.2</span></div>
+          <div class="brand-subtitle">INICIO DESDE 00:00 · MARCADOR EN CERO · SINCRONIZACIÓN EN VIVO PARA PRISM LIVE STUDIO / OBS</div>
+        </div>
+      </div>
+
+      <div class="overlay-bar">
+        <div class="overlay-link-box" id="overlayUrl"></div>
+        <button class="btn btn-cyan" id="copyLinkBtn" type="button">COPIAR ENLACE</button>
+        <button class="btn btn-danger" id="resetAllBtn" type="button">↻ REINICIAR TODO</button>
+        <div class="status-pill" id="syncStatusPill">
+          <span class="status-dot"></span>
+          EN VIVO: ACTIVO
+        </div>
+      </div>
+    </header>
+
+    <nav class="nav-tabs" aria-label="Secciones del estudio">
+      <button class="nav-tab active" data-tab="marcador" type="button">MARCADOR Y RELOJ</button>
+      <button class="nav-tab" data-tab="penales" type="button">PENALES</button>
+    </nav>
+
+    <div class="main-grid tab-view" id="tab-marcador">
+      <div class="left-stack">
+        <section class="panel">
+          <div class="panel-title">
+            <span>EQUIPOS Y GOLES</span>
+            <button class="btn btn-danger" id="resetScoreBtn" type="button" style="padding:4px 9px; font-size:10px;">↻ REINICIAR</button>
+          </div>
+
+          <div class="team-block">
+            <span class="sub-label">EQUIPO LOCAL</span>
+            <div class="team-row">
+              <input class="input-text" id="homeNameInput" type="text" value="LOCAL" maxlength="24" />
+              <div class="color-swatch-wrap" title="Color equipo local">
+                <input id="homeColorInput" type="color" value="#ff2a78" />
+              </div>
+              <div class="score-box" id="homeScoreBox">0</div>
+              <div style="display:flex; gap:4px; align-items:center;">
+                <div class="step-group" style="flex:1;">
+                  <button class="step-btn" id="homeMinusBtn" type="button">-</button>
+                  <button class="step-btn" id="homePlusBtn" type="button">+</button>
+                </div>
+                <button class="btn btn-pink" id="homeGoalBtn" type="button" style="padding:8px 8px; font-size:10px;">¡GOOOOL!</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="team-block" style="margin-bottom:0;">
+            <span class="sub-label">EQUIPO VISITANTE</span>
+            <div class="team-row">
+              <input class="input-text" id="awayNameInput" type="text" value="VISITANTE" maxlength="24" />
+              <div class="color-swatch-wrap" title="Color equipo visitante">
+                <input id="awayColorInput" type="color" value="#1d4ed8" />
+              </div>
+              <div class="score-box" id="awayScoreBox">0</div>
+              <div style="display:flex; gap:4px; align-items:center;">
+                <div class="step-group" style="flex:1;">
+                  <button class="step-btn" id="awayMinusBtn" type="button">-</button>
+                  <button class="step-btn" id="awayPlusBtn" type="button">+</button>
+                </div>
+                <button class="btn btn-pink" id="awayGoalBtn" type="button" style="padding:8px 8px; font-size:10px;">¡GOOOOL!</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="quick-events-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <span class="sub-label" style="margin-bottom:0;">GOLES, CAMBIOS Y TARJETAS</span>
+              <button class="btn" id="resetCardsBtn" type="button" style="padding:2px 7px; font-size:10px;">Limpiar Tarjetas</button>
+            </div>
+            <div class="quick-events-grid">
+              <button class="btn btn-pink" id="evGoalHomeBtn" type="button" style="padding:7px 8px; font-size:11px;">⚽ ¡GOOOOL! LOCAL</button>
+              <button class="btn btn-pink" id="evGoalAwayBtn" type="button" style="padding:7px 8px; font-size:11px;">⚽ ¡GOOOOL! VISITANTE</button>
+              <button class="btn" id="yellowHomeBtn" type="button" style="padding:7px 8px; font-size:11px;">🟨 Amarilla LOCAL</button>
+              <button class="btn" id="yellowAwayBtn" type="button" style="padding:7px 8px; font-size:11px;">🟨 Amarilla VISITANTE</button>
+              <button class="btn btn-danger" id="redHomeBtn" type="button" style="padding:7px 8px; font-size:11px;">🟥 Roja LOCAL</button>
+              <button class="btn btn-danger" id="redAwayBtn" type="button" style="padding:7px 8px; font-size:11px;">🟥 Roja VISITANTE</button>
+              <button class="btn btn-cyan" id="subHomeBtn" type="button" style="padding:7px 8px; font-size:11px;">🔄 Cambio LOCAL</button>
+              <button class="btn btn-cyan" id="subAwayBtn" type="button" style="padding:7px 8px; font-size:11px;">🔄 Cambio VISITANTE</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-title">
+            <span>RELOJ Y TIEMPO AGREGADO</span>
+            <button class="btn btn-amber" id="resetClockBtn" type="button" style="padding:4px 9px; font-size:10px;">↻ REINICIAR RELOJ</button>
+          </div>
+
+          <div class="clock-display-row">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <div class="clock-digits" id="clockDigits">00:00</div>
+              <span class="period-badge" id="periodBadge">1T</span>
+              <span class="added-badge" id="addedBadge" style="display:none;"></span>
+            </div>
+            <span class="clock-state-badge paused" id="clockStateBadge">PAUSADO</span>
+          </div>
+
+          <div class="clock-controls">
+            <button class="btn btn-green" id="toggleClockBtn" type="button">▶ INICIAR / PAUSAR</button>
+            <button class="btn" id="set1TBtn" type="button">1T (00:00)</button>
+            <button class="btn" id="set2TBtn" type="button">2T (45:00)</button>
+            <button class="btn" id="setExtraBtn" type="button">TIEMPOS EXTRA (90:00)</button>
+            <button class="btn" id="set1TEBtn" type="button">1TE (90:00)</button>
+            <button class="btn" id="set2TEBtn" type="button">2TE (105:00)</button>
+          </div>
+
+          <div style="margin-bottom:10px;">
+            <div class="slider-header">
+              <span>TAMAÑO DEL MARCADOR Y RELOJ</span>
+              <span class="val" id="hudScaleLabel">(100%)</span>
+            </div>
+            <input type="range" id="hudScaleSlider" min="60" max="170" step="5" value="100" />
+          </div>
+
+          <span class="sub-label">TIEMPO AGREGADO (ESCRIBE EL MINUTO EXACTO O ELIGE RÁPIDO)</span>
+          <div style="display:flex; gap:6px; align-items:center; margin-bottom:8px;">
+            <input class="input-text" id="customAddedInput" type="number" min="0" max="99" placeholder="Min (ej. 4, 7, 10...)" style="flex:1; padding:7px 10px;" />
+            <button class="btn btn-amber" id="applyCustomAddedBtn" type="button" style="padding:7px 12px; font-size:11px;">APLICAR +</button>
+            <button class="btn" id="clearAddedBtn" type="button" style="padding:7px 10px; font-size:11px;">QUITAR +</button>
+          </div>
+          <div class="added-btns">
+            <button class="added-btn active" data-added="0" type="button">[SIN +]</button>
+            <button class="added-btn" data-added="1" type="button">[+1']</button>
+            <button class="added-btn" data-added="2" type="button">[+2']</button>
+            <button class="added-btn" data-added="3" type="button">[+3']</button>
+            <button class="added-btn" data-added="5" type="button">[+5']</button>
+          </div>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="autoStopCheckbox" checked />
+            Parada automática al final del tiempo reglamentario
+          </label>
+        </section>
+
+        <section class="panel">
+          <div class="panel-title">
+            <span>CINTA DE PATROCINADORES (BANDA SIN FIN)</span>
+            <button class="btn btn-danger" id="clearAllSponsorsBtn" type="button" style="padding:4px 8px; font-size:10px;">VACIAR BANDA</button>
+          </div>
+
+          <label class="checkbox-row" style="margin-bottom:12px; color:var(--text-main); font-weight:700;">
+            <input type="checkbox" id="loopToggle" checked />
+            Banda Sin Fin (Bucle Continuo)
+          </label>
+
+          <div class="slider-header">
+            <span>VELOCIDAD DE BANDA (TIEMPO POR CICLO)</span>
+            <span class="val" id="cycleDurationLabel">15s por ciclo</span>
+          </div>
+          <input type="range" id="cycleDurationSlider" min="4" max="40" step="1" value="15" />
+
+          <span class="sub-label">SUBIR IMAGEN DE FONDO DE BANDA</span>
+          <div class="file-upload-row">
+            <button class="btn" id="bandImagePickBtn" type="button">Seleccionar Archivo</button>
+            <input type="file" id="bandImageInput" accept="image/*" style="position:fixed; left:-9999px; opacity:0;" />
+            <input class="input-file-display" id="bandImageName" type="text" value="banda_patrocinio_bg.png" readonly />
+            <button class="btn btn-danger" id="clearBandImageBtn" type="button">Quitar</button>
+          </div>
+
+          <span class="sub-label">PATROCINADORES ACTIVOS (CLIC EN × PARA QUITAR)</span>
+          <div class="active-sponsors-list" id="activeSponsorsList"></div>
+
+          <span class="sub-label">AGREGAR PATROCINADOR</span>
+          <div class="add-sponsor-inline">
+            <input class="input-text" id="quickSponsorInput" type="text" placeholder="Nombre del patrocinador..." />
+            <div class="color-swatch-wrap" style="width:40px; height:35px;">
+              <input id="quickSponsorColor" type="color" value="#22d3ee" />
+            </div>
+            <button class="btn btn-cyan" id="quickAddSponsorBtn" type="button" style="padding:8px 11px;">+ AÑADIR</button>
+          </div>
+        </section>
+      </div>
+
+      <div class="right-stack">
+        <section class="panel" style="padding:14px;">
+          <div class="panel-title">
+            <span>VISTA PREVIA EN VIVO (SALIDA DIRECTA A OVERLAY)</span>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <label class="checkbox-row" style="color:var(--cyan-bright); font-weight:800;">
+                <input type="checkbox" id="showPenaltiesLiveCheckbox" />
+                Mostrar penales en vivo
+              </label>
+              <button class="btn btn-pink" id="triggerGoalDemoBtn" type="button" style="padding:5px 11px; font-size:10px;">PROBAR BANNER ¡GOOOOL!</button>
+            </div>
+          </div>
+
+          <div class="preview-frame" id="previewFrame">
+            <div class="pitch-bg"></div>
+            <div class="pitch-lines"></div>
+            <div id="hudMountPoint"></div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+
+    <div class="panel tab-view hidden" id="tab-penales">
+      <div class="panel-title">
+        <span>TANDA DE PENALES (SERIE DE 5 + MUERTE SÚBITA)</span>
+        <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+          <label class="checkbox-row" style="color:var(--cyan-bright); font-weight:800;">
+            <input type="checkbox" id="showPenaltiesTabCheckbox" />
+            Mostrar penales en el en vivo
+          </label>
+          <button class="btn" id="penUndoBtn" type="button">↩ DESHACER TIRO</button>
+          <button class="btn btn-danger" id="penResetBtn" type="button">↻ REINICIAR PENALES</button>
+        </div>
+      </div>
+
+      <div class="penalty-grid">
+        <div class="penalty-team-card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong id="penHomeTitle">LOCAL</strong>
+            <span style="font-size:18px; font-weight:900; color:#34d399;" id="penHomeCount">0</span>
+          </div>
+          <div class="penalty-dots" id="penHomeDots"></div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-green" id="penHomeGoalBtn" type="button" style="flex:1;">⚽ GOL PENAL</button>
+            <button class="btn btn-danger" id="penHomeMissBtn" type="button" style="flex:1;">✕ FALLÓ</button>
+          </div>
+        </div>
+
+        <div class="penalty-team-card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong id="penAwayTitle">VISITANTE</strong>
+            <span style="font-size:18px; font-weight:900; color:#60a5fa;" id="penAwayCount">0</span>
+          </div>
+          <div class="penalty-dots" id="penAwayDots"></div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-green" id="penAwayGoalBtn" type="button" style="flex:1;">⚽ GOL PENAL</button>
+            <button class="btn btn-danger" id="penAwayMissBtn" type="button" style="flex:1;">✕ FALLÓ</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "cyber_hud_broadcast_v2_2_state";
+    const params = new URLSearchParams(window.location.search);
+    const isOverlayMode = params.get("mode") === "overlay";
+    const isFreshSession = params.get("fresh") === "1";
+    if (isOverlayMode) {
+      document.body.classList.add("overlay-mode");
+    }
+
+    function getOrCreateRoomId() {
+      const fromUrl = params.get("room") || params.get("sala") || params.get("canal");
+      if (fromUrl) return fromUrl.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 40);
+      try {
+        const savedRoom = localStorage.getItem("cyber_hud_active_room");
+        if (savedRoom) return savedRoom;
+        const generated = "hud_" + Math.random().toString(36).slice(2, 8);
+        localStorage.setItem("cyber_hud_active_room", generated);
+        return generated;
+      } catch (_) {
+        return "hud_default_room";
+      }
+    }
+
+    const ROOM_ID = getOrCreateRoomId();
+    const ROOM_STORAGE_KEY = `${STORAGE_KEY}_${ROOM_ID}`;
+    const bc = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel(`cyber_hud_bc_${ROOM_ID}`) : null;
+    const RELAY_TOPIC = `cyberhud_live_sync_${ROOM_ID}`;
+
+    function createInitialState() {
+      return {
+        homeName: "LOCAL",
+        awayName: "VISITANTE",
+        homeColor: "#ff2a78",
+        awayColor: "#1d4ed8",
+        homeScore: 0,
+        awayScore: 0,
+        seconds: 0,
+        running: false,
+        period: "1T",
+        addedMinutes: 0,
+        hudScale: 100,
+        autoStop: true,
+        loopEnabled: true,
+        cycleDuration: 15,
+        bandImageUrl: "",
+        goalBannerVisible: false,
+        goalBannerTeam: "LOCAL",
+        goalBannerMin: "1'",
+        liveAlertVisible: false,
+        liveAlertText: "",
+        liveAlertTone: "cyan",
+        homeYellow: 0,
+        homeRed: 0,
+        awayYellow: 0,
+        awayRed: 0,
+        sponsors: [
+          { name: "Nike", color: "#f8fafc" },
+          { name: "Coca-Cola", color: "#ef4444" },
+          { name: "Adidas", color: "#38bdf8" },
+          { name: "Mastercard", color: "#f59e0b" }
+        ],
+        showPenaltiesLive: false,
+        penalties: {
+          home: [],
+          away: [],
+          history: []
+        },
+        updatedAt: Date.now()
+      };
+    }
+
+    const state = createInitialState();
+    const $ = (id) => document.getElementById(id);
+
+    function getOverlayUrl() {
+      const base = `${window.location.origin}${window.location.pathname}`;
+      try {
+        const compact = buildCompactPayload(state);
+        const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(compact))))
+          .replace(/\+/g, "-")
+          .replace(/\//g, "_")
+          .replace(/=+$/, "");
+        return `${base}?mode=overlay&room=${encodeURIComponent(ROOM_ID)}#s=${b64}`;
+      } catch (_) {
+        return `${base}?mode=overlay&room=${encodeURIComponent(ROOM_ID)}`;
+      }
+    }
+
+    function formatClock(totalSec) {
+      const safe = Math.max(0, Number(totalSec) || 0);
+      const m = Math.floor(safe / 60);
+      const s = safe % 60;
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function currentMinute() {
+      return Math.max(1, Math.floor((state.seconds || 0) / 60));
+    }
+
+    function renderCardsHtml(yellowCount, redCount) {
+      if (!yellowCount && !redCount) return "";
+      const yHtml = yellowCount > 0 ? `<span class="hud-card-chip hud-card-yellow">${yellowCount > 1 ? yellowCount : ""}</span>` : "";
+      const rHtml = redCount > 0 ? `<span class="hud-card-chip hud-card-red">${redCount > 1 ? redCount : ""}</span>` : "";
+      return `<span class="hud-team-cards">${yHtml}${rHtml}</span>`;
+    }
+
+    function buildPenaltyVignetteHtml() {
+      if (!state.penalties) {
+        state.penalties = { home: [], away: [], history: [] };
+      }
+      const homeArr = Array.isArray(state.penalties.home) ? state.penalties.home : [];
+      const awayArr = Array.isArray(state.penalties.away) ? state.penalties.away : [];
+      const hasAnyPenalty = homeArr.length > 0 || awayArr.length > 0;
+      if (!state.showPenaltiesLive && !hasAnyPenalty) return "";
+      const slots = Math.max(5, homeArr.length, awayArr.length);
+      const homeGoals = homeArr.filter((x) => x === "goal").length;
+      const awayGoals = awayArr.filter((x) => x === "goal").length;
+
+      const renderMiniDots = (arr) =>
+        Array.from({ length: slots }, (_, i) => {
+          const v = arr[i];
+          if (v === "goal") return `<span class="hud-pen-dot goal">✓</span>`;
+          if (v === "miss") return `<span class="hud-pen-dot miss">✕</span>`;
+          return `<span class="hud-pen-dot">·</span>`;
+        }).join("");
+
+      return `
+        <div class="hud-penalties-vignette" id="hudPenaltiesVignette">
+          <span style="font-size:10px; font-weight:900; letter-spacing:0.08em; color:var(--cyan-bright);">PENALES</span>
+          <div class="hud-pen-row">
+            <span class="hud-pen-team" style="color:${state.homeColor};">${state.homeName}</span>
+            <div class="hud-pen-dots">${renderMiniDots(homeArr)}</div>
+            <span class="hud-pen-score">${homeGoals}</span>
+          </div>
+          <span class="hud-pen-sep"></span>
+          <div class="hud-pen-row">
+            <span class="hud-pen-team" style="color:${state.awayColor};">${state.awayName}</span>
+            <div class="hud-pen-dots">${renderMiniDots(awayArr)}</div>
+            <span class="hud-pen-score">${awayGoals}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    let lastSponsorSignature = "";
+
+    function buildSponsorTrackHtml() {
+      const items = state.sponsors && state.sponsors.length ? state.sponsors : [{ name: "TU MARCA AQUÍ", color: "#22d3ee" }];
+      const repeated = state.loopEnabled ? [...items, ...items, ...items] : items;
+      return repeated
+        .map(
+          (sp) => `
+          <div class="sponsor-item">
+            <span class="sponsor-dot" style="background:${sp.color}; box-shadow:0 0 8px ${sp.color};"></span>
+            <span>${sp.name}</span>
+          </div>`
+        )
+        .join("");
+    }
+
+    function buildHudMarkup() {
+      const bandBg = state.bandImageUrl
+        ? `background-image: linear-gradient(90deg, rgba(6,12,24,0.72), rgba(6,12,24,0.55)), url("${state.bandImageUrl}");`
+        : `background-image: none;`;
+
+      return `
+        <div class="live-alert-banner hidden" id="hudLiveAlertBanner">
+          <span id="hudLiveAlertText"></span>
+        </div>
+
+        <div class="hud-scoreboard" id="hudScoreboard">
+          <div class="hud-score-main">
+            <div class="hud-team-home" id="hudHomeTeamBox">
+              <span id="hudHomeName"></span>
+              <span id="hudHomeCards"></span>
+            </div>
+            <div class="hud-score-num"><span id="hudHomeScore">0</span> <span class="hud-score-sep">:</span> <span id="hudAwayScore">0</span></div>
+            <div class="hud-team-away" id="hudAwayTeamBox">
+              <span id="hudAwayName"></span>
+              <span id="hudAwayCards"></span>
+            </div>
+          </div>
+          <div class="hud-clock-strip">
+            <span id="hudPeriod">1T</span>
+            <span id="hudClock">00:00</span>
+            <span class="added-live" id="hudAddedLive" style="display:none;"></span>
+          </div>
+        </div>
+
+        <div id="hudPenaltiesSlot"></div>
+
+        <div class="goal-banner-wrap hidden" id="hudGoalBannerWrap">
+          <div class="goal-banner-box">
+            <div class="goal-banner-title" id="hudGoalBannerTitle">¡GOOOOL!</div>
+            <div class="goal-banner-sub">
+              <span id="hudGoalBannerMin">1'</span>
+              <span>·</span>
+              <span id="hudGoalBannerScore">0 - 0</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="sponsor-ticker-shell" id="hudSponsorShell" style="${bandBg}">
+          <div class="sponsor-track-viewport">
+            <div class="sponsor-track" id="hudSponsorTrack"></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function syncHudValues(container) {
+      if (!container) return;
+      if (!container.querySelector("#hudScoreboard")) {
+        container.innerHTML = buildHudMarkup();
+        lastSponsorSignature = "";
+      }
+
+      const alertEl = container.querySelector("#hudLiveAlertBanner");
+      const alertTextEl = container.querySelector("#hudLiveAlertText");
+      if (alertEl && alertTextEl) {
+        const alertBorder =
+          state.liveAlertTone === "yellow"
+            ? "#facc15"
+            : state.liveAlertTone === "red"
+            ? "#ef4444"
+            : "#22d3ee";
+        alertEl.style.borderColor = alertBorder;
+        alertEl.classList.toggle("hidden", !state.liveAlertVisible);
+        alertTextEl.textContent = state.liveAlertText || "";
+      }
+
+      const hudScaleVal = Number(state.hudScale || 100) / 100;
+      const scoreboardEl = container.querySelector("#hudScoreboard");
+      if (scoreboardEl) scoreboardEl.style.transform = `scale(${hudScaleVal})`;
+
+      const homeBox = container.querySelector("#hudHomeTeamBox");
+      const awayBox = container.querySelector("#hudAwayTeamBox");
+      const homeNameEl = container.querySelector("#hudHomeName");
+      const awayNameEl = container.querySelector("#hudAwayName");
+      const homeCardsEl = container.querySelector("#hudHomeCards");
+      const awayCardsEl = container.querySelector("#hudAwayCards");
+      const homeScoreEl = container.querySelector("#hudHomeScore");
+      const awayScoreEl = container.querySelector("#hudAwayScore");
+
+      if (homeBox) homeBox.style.background = state.homeColor;
+      if (awayBox) awayBox.style.background = state.awayColor;
+      if (homeNameEl) homeNameEl.textContent = state.homeName;
+      if (awayNameEl) awayNameEl.textContent = state.awayName;
+      if (homeCardsEl) homeCardsEl.innerHTML = renderCardsHtml(state.homeYellow || 0, state.homeRed || 0);
+      if (awayCardsEl) awayCardsEl.innerHTML = renderCardsHtml(state.awayYellow || 0, state.awayRed || 0);
+      if (homeScoreEl) homeScoreEl.textContent = state.homeScore;
+      if (awayScoreEl) awayScoreEl.textContent = state.awayScore;
+
+      const periodEl = container.querySelector("#hudPeriod");
+      const clockEl = container.querySelector("#hudClock");
+      const addedLiveEl = container.querySelector("#hudAddedLive");
+      if (periodEl) periodEl.textContent = state.period;
+      if (clockEl) clockEl.textContent = formatClock(state.seconds);
+      if (addedLiveEl) {
+        if (state.addedMinutes > 0) {
+          addedLiveEl.style.display = "inline";
+          addedLiveEl.textContent = `+${state.addedMinutes}'`;
+        } else {
+          addedLiveEl.style.display = "none";
+          addedLiveEl.textContent = "";
+        }
+      }
+
+      const penSlot = container.querySelector("#hudPenaltiesSlot");
+      if (penSlot) penSlot.innerHTML = buildPenaltyVignetteHtml();
+
+      const goalWrap = container.querySelector("#hudGoalBannerWrap");
+      const goalTitle = container.querySelector("#hudGoalBannerTitle");
+      const goalMin = container.querySelector("#hudGoalBannerMin");
+      const goalScore = container.querySelector("#hudGoalBannerScore");
+      if (goalWrap) goalWrap.classList.toggle("hidden", !state.goalBannerVisible);
+      if (goalTitle) goalTitle.textContent = `¡GOOOOL! ${state.goalBannerTeam}`;
+      if (goalMin) goalMin.textContent = state.goalBannerMin;
+      if (goalScore) goalScore.textContent = `${state.homeScore} - ${state.awayScore}`;
+
+      const sponsorShell = container.querySelector("#hudSponsorShell");
+      if (sponsorShell) {
+        sponsorShell.style.backgroundImage = state.bandImageUrl
+          ? `linear-gradient(90deg, rgba(6,12,24,0.72), rgba(6,12,24,0.55)), url("${state.bandImageUrl}")`
+          : "none";
+      }
+
+      const sponsorTrack = container.querySelector("#hudSponsorTrack");
+      const sponsorSig = JSON.stringify({
+        sponsors: state.sponsors,
+        loopEnabled: state.loopEnabled,
+        cycleDuration: state.cycleDuration
+      });
+      if (sponsorTrack && sponsorSig !== lastSponsorSignature) {
+        lastSponsorSignature = sponsorSig;
+        sponsorTrack.innerHTML = buildSponsorTrackHtml();
+        sponsorTrack.style.setProperty("--cycle-duration", `${state.cycleDuration}s`);
+        sponsorTrack.classList.toggle("scrolling", Boolean(state.loopEnabled));
+      }
+    }
+
+    function renderActiveSponsorsList() {
+      const wrap = $("activeSponsorsList");
+      if (!wrap) return;
+      if (!state.sponsors || !state.sponsors.length) {
+        wrap.innerHTML = `<span style="font-size:11px; color:var(--text-muted);">No hay patrocinadores en la banda. Agrega uno abajo.</span>`;
+        return;
+      }
+      wrap.innerHTML = state.sponsors
+        .map(
+          (sp, idx) => `
+          <span class="active-sponsor-pill">
+            <span class="sponsor-dot" style="background:${sp.color};"></span>
+            <span>${sp.name}</span>
+            <button class="remove-sponsor-x" type="button" title="Quitar ${sp.name}" onclick="removeSponsorAt(${idx})">×</button>
+          </span>`
+        )
+        .join("");
+    }
+
+    window.removeSponsorAt = function (index) {
+      state.sponsors.splice(index, 1);
+      persistAndSync();
+    };
+
+    function renderPenalties() {
+      if (!state.penalties) state.penalties = { home: [], away: [], history: [] };
+      const homeArr = state.penalties.home || [];
+      const awayArr = state.penalties.away || [];
+      if ($("penHomeTitle")) $("penHomeTitle").textContent = state.homeName;
+      if ($("penAwayTitle")) $("penAwayTitle").textContent = state.awayName;
+      if ($("penHomeCount")) $("penHomeCount").textContent = homeArr.filter((x) => x === "goal").length;
+      if ($("penAwayCount")) $("penAwayCount").textContent = awayArr.filter((x) => x === "goal").length;
+
+      const totalSlots = Math.max(5, homeArr.length, awayArr.length);
+      const makeDots = (arr) =>
+        Array.from({ length: totalSlots }, (_, i) => {
+          const val = arr[i];
+          if (val === "goal") return `<span class="pen-dot goal">⚽</span>`;
+          if (val === "miss") return `<span class="pen-dot miss">✕</span>`;
+          return `<span class="pen-dot">${i + 1}</span>`;
+        }).join("");
+
+      if ($("penHomeDots")) $("penHomeDots").innerHTML = makeDots(homeArr);
+      if ($("penAwayDots")) $("penAwayDots").innerHTML = makeDots(awayArr);
+    }
+
+    let lastAppliedRemoteRev = 0;
+    let lastRemotePacketAt = 0;
+    let remotePacketsReceived = 0;
+    let initialRemotePollDone = false;
+
+    function setOverlaySignalBadge() {
+      const badge = document.getElementById("overlayRemoteSignal");
+      if (badge) badge.remove();
+    }
+
+    function applyIncomingState(incoming) {
+      if (!incoming || typeof incoming !== "object") return;
+      const rev = Number(incoming.updatedAt || 0);
+      if (rev > 0 && rev === lastAppliedRemoteRev) return;
+      if (rev > 0) lastAppliedRemoteRev = rev;
+
+      remotePacketsReceived += 1;
+      lastRemotePacketAt = Date.now();
+      setOverlaySignalBadge(`RX #${remotePacketsReceived} · ${ROOM_ID}`, "#34d399");
+
+      Object.assign(state, incoming);
+      if (incoming.penalties) state.penalties = incoming.penalties;
+      if (Array.isArray(incoming.sponsors)) state.sponsors = incoming.sponsors;
+
+      // Compensar segundos transcurridos desde que se emitió el estado si el reloj está corriendo
+      if (state.running && rev > 0) {
+        const diffSec = Math.floor((Date.now() - rev) / 1000);
+        if (diffSec > 0 && diffSec < 3600) {
+          state.seconds = Math.max(Number(state.seconds || 0), Number(incoming.seconds || 0) + diffSec);
+        }
+      }
+
+      if (rev > 0) {
+        state.updatedAt = rev;
+      }
+
+      try {
+        localStorage.setItem(ROOM_STORAGE_KEY, JSON.stringify(state));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (_) {}
+
+      renderAll();
+    }
+
+    let relayReconnectTimer = null;
+    let relayBackoffMs = 1200;
+
+    function buildCompactPayload(payload) {
+      return {
+        homeName: String(payload.homeName || "LOCAL").slice(0, 24),
+        awayName: String(payload.awayName || "VISITANTE").slice(0, 24),
+        homeColor: String(payload.homeColor || "#ff2a78"),
+        awayColor: String(payload.awayColor || "#1d4ed8"),
+        homeScore: Number(payload.homeScore || 0),
+        awayScore: Number(payload.awayScore || 0),
+        seconds: Number(payload.seconds || 0),
+        running: Boolean(payload.running),
+        period: String(payload.period || "1T"),
+        addedMinutes: Number(payload.addedMinutes || 0),
+        hudScale: Number(payload.hudScale || 100),
+        loopEnabled: Boolean(payload.loopEnabled),
+        cycleDuration: Number(payload.cycleDuration || 15),
+        goalBannerVisible: Boolean(payload.goalBannerVisible),
+        goalBannerTeam: String(payload.goalBannerTeam || "LOCAL"),
+        goalBannerMin: String(payload.goalBannerMin || "1'"),
+        liveAlertVisible: Boolean(payload.liveAlertVisible),
+        liveAlertText: String(payload.liveAlertText || ""),
+        liveAlertTone: String(payload.liveAlertTone || "cyan"),
+        homeYellow: Number(payload.homeYellow || 0),
+        homeRed: Number(payload.homeRed || 0),
+        awayYellow: Number(payload.awayYellow || 0),
+        awayRed: Number(payload.awayRed || 0),
+        sponsors: Array.isArray(payload.sponsors) ? payload.sponsors.slice(0, 20) : [],
+        showPenaltiesLive: Boolean(payload.showPenaltiesLive),
+        penalties: payload.penalties || { home: [], away: [], history: [] },
+        updatedAt: Number(payload.updatedAt || Date.now())
+      };
+    }
+
+    function updateSyncIndicator(statusText, isHealthy = true) {
+      const pill = $("syncStatusPill");
+      if (!pill) return;
+      pill.innerHTML = `<span class="status-dot" style="background:${isHealthy ? "#34d399" : "#fbbf24"}; box-shadow:0 0 10px ${isHealthy ? "#34d399" : "#fbbf24"};"></span>${statusText}`;
+    }
+
+    function connectRelaySocket() {
+      if (!isOverlayMode) {
+        updateSyncIndicator("EN VIVO · SALA " + ROOM_ID.slice(-6).toUpperCase(), true);
+      }
+    }
+
+    function pushRemoteRelay(payload) {
+      const compactPayload = buildCompactPayload(payload);
+      const bodyStr = JSON.stringify(compactPayload);
+
+      const ctrl1 = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const t1 = ctrl1 ? setTimeout(() => ctrl1.abort(), 3500) : null;
+      fetch(`https://ntfy.sh/${RELAY_TOPIC}`, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=UTF-8" },
+        body: bodyStr,
+        cache: "no-store",
+        signal: ctrl1 ? ctrl1.signal : undefined
+      })
+        .then((r) => {
+          if (t1) clearTimeout(t1);
+          if (!isOverlayMode && r && r.ok) {
+            updateSyncIndicator("EN VIVO: SINCRONIZADO", true);
+          } else if (!isOverlayMode) {
+            updateSyncIndicator("HTTP " + (r ? r.status : "ERR"), false);
+          }
+        })
+        .catch(() => {
+          if (t1) clearTimeout(t1);
+          if (!isOverlayMode) {
+            updateSyncIndicator("ERROR ENVÍO · REINTENTANDO", false);
+          }
+        });
+    }
+
+    let relayEventSource = null;
+    let relayPollTimer = null;
+
+    function parseMessageBody(rawMsg) {
+      if (!rawMsg) return null;
+      try {
+        return JSON.parse(rawMsg);
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function handleNtfyLines(rawText) {
+      if (!rawText) return;
+      const lines = rawText.trim().split("\n");
+      let latestParsed = null;
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed) continue;
+        try {
+          const outer = JSON.parse(trimmed);
+          if (outer && outer.event === "message" && outer.message) {
+            const parsedState = parseMessageBody(outer.message);
+            if (parsedState && typeof parsedState === "object") {
+              if (!latestParsed || Number(parsedState.updatedAt || 0) >= Number(latestParsed.updatedAt || 0)) {
+                latestParsed = parsedState;
+              }
+            }
+          }
+        } catch (_) {}
+      }
+      if (latestParsed) {
+        applyIncomingState(latestParsed);
+      }
+    }
+
+    function pollRemoteRelayOnce() {
+      if (typeof fetch === "undefined") return;
+      const sinceWindow = initialRemotePollDone ? "2h" : "12h";
+      initialRemotePollDone = true;
+      const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 3200) : null;
+      fetch(`https://ntfy.sh/${RELAY_TOPIC}/json?poll=1&since=${sinceWindow}&_t=${Date.now()}`, {
+        cache: "no-store",
+        signal: ctrl ? ctrl.signal : undefined
+      })
+        .then((res) => {
+          if (!res || !res.ok) throw new Error("HTTP_" + (res ? res.status : "0"));
+          return res.text();
+        })
+        .then((rawText) => {
+          if (timer) clearTimeout(timer);
+          handleNtfyLines(rawText);
+          if (isOverlayMode && remotePacketsReceived === 0) {
+            setOverlaySignalBadge(`SIN PAQUETES · ${ROOM_ID}`, "#fbbf24");
+          }
+        })
+        .catch((err) => {
+          if (timer) clearTimeout(timer);
+          if (isOverlayMode && remotePacketsReceived === 0) {
+            const msg = err && err.name === "AbortError" ? "TIMEOUT RED" : "BLOQUEADO/SIN RED";
+            setOverlaySignalBadge(`${msg} · ${ROOM_ID}`, "#ef4444");
+          }
+        });
+    }
+
+    function startRemoteRelayListener() {
+      setOverlaySignalBadge(`CONECTANDO · ${ROOM_ID}`, "#fbbf24");
+      pollRemoteRelayOnce();
+      if (!relayPollTimer) {
+        relayPollTimer = setInterval(pollRemoteRelayOnce, 1200);
+      }
+      if (typeof EventSource === "undefined") return;
+      try {
+        if (relayEventSource) relayEventSource.close();
+        relayEventSource = new EventSource(`https://ntfy.sh/${RELAY_TOPIC}/sse?since=12h`);
+        relayEventSource.onmessage = (ev) => {
+          if (!ev.data) return;
+          try {
+            const outer = JSON.parse(ev.data);
+            if (!outer || !outer.message) return;
+            const parsedState = parseMessageBody(outer.message);
+            if (parsedState) applyIncomingState(parsedState);
+          } catch (_) {}
+        };
+        relayEventSource.onerror = () => {
+          // Polling interval continues automatically
+        };
+      } catch (_) {}
+    }
+
+    // Reconnect automatically when switching WiFi <-> Mobile Data or returning to tab
+    window.addEventListener("online", () => {
+      relayBackoffMs = 1000;
+      connectRelaySocket();
+      if (!isOverlayMode) {
+        updateSyncIndicator("RED RESTAURADA · SYNC", true);
+        persistAndSync();
+      } else {
+        startRemoteRelayListener();
+      }
+    });
+
+    window.addEventListener("offline", () => {
+      if (!isOverlayMode) {
+        updateSyncIndicator("SIN RED · LOCAL ACTIVO", false);
+      }
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) {
+        connectRelaySocket();
+        if (!isOverlayMode) {
+          persistAndSync();
+        }
+      }
+    });
+
+    function persistAndSync(skipRemote = false) {
+      state.updatedAt = Date.now();
+      const serialized = JSON.stringify(state);
+      try {
+        localStorage.setItem(ROOM_STORAGE_KEY, serialized);
+        localStorage.setItem(STORAGE_KEY, serialized);
+      } catch (_) {}
+
+      if (bc) {
+        try {
+          bc.postMessage({ type: "HUD_STATE", room: ROOM_ID, payload: state });
+        } catch (_) {}
+      }
+
+      if (!isOverlayMode && !skipRemote) {
+        pushRemoteRelay(state);
+      }
+
+      renderAll();
+    }
+
+    function renderAll() {
+      if (isOverlayMode) {
+        syncHudValues($("liveOverlayLayer"));
+        return;
+      }
+
+      syncHudValues($("hudMountPoint"));
+      if ($("overlayUrl")) $("overlayUrl").textContent = getOverlayUrl();
+
+      if (document.activeElement !== $("homeNameInput") && $("homeNameInput")) {
+        $("homeNameInput").value = state.homeName;
+      }
+      if (document.activeElement !== $("awayNameInput") && $("awayNameInput")) {
+        $("awayNameInput").value = state.awayName;
+      }
+      if ($("homeColorInput")) $("homeColorInput").value = state.homeColor;
+      if ($("awayColorInput")) $("awayColorInput").value = state.awayColor;
+      if ($("homeScoreBox")) $("homeScoreBox").textContent = state.homeScore;
+      if ($("awayScoreBox")) $("awayScoreBox").textContent = state.awayScore;
+
+      if ($("clockDigits")) $("clockDigits").textContent = formatClock(state.seconds);
+      if ($("periodBadge")) $("periodBadge").textContent = state.period;
+
+      const addedBadge = $("addedBadge");
+      if (addedBadge) {
+        if (state.addedMinutes > 0) {
+          addedBadge.style.display = "inline-block";
+          addedBadge.textContent = `+${state.addedMinutes}' AGREGADO`;
+        } else {
+          addedBadge.style.display = "none";
+        }
+      }
+
+      document.querySelectorAll(".added-btn").forEach((btn) => {
+        btn.classList.toggle("active", Number(btn.dataset.added) === Number(state.addedMinutes));
+      });
+
+      const stateBadge = $("clockStateBadge");
+      if (stateBadge) {
+        if (state.running) {
+          stateBadge.textContent = "EN MARCHA";
+          stateBadge.classList.remove("paused");
+        } else {
+          stateBadge.textContent = "PAUSADO";
+          stateBadge.classList.add("paused");
+        }
+      }
+
+      if ($("loopToggle")) $("loopToggle").checked = state.loopEnabled;
+      if ($("cycleDurationSlider")) $("cycleDurationSlider").value = state.cycleDuration;
+      if ($("cycleDurationLabel")) $("cycleDurationLabel").textContent = `${state.cycleDuration}s por ciclo`;
+
+      if ($("hudScaleSlider")) $("hudScaleSlider").value = state.hudScale || 100;
+      if ($("hudScaleLabel")) $("hudScaleLabel").textContent = `(${state.hudScale || 100}%)`;
+
+      if ($("showPenaltiesLiveCheckbox")) $("showPenaltiesLiveCheckbox").checked = Boolean(state.showPenaltiesLive);
+      if ($("showPenaltiesTabCheckbox")) $("showPenaltiesTabCheckbox").checked = Boolean(state.showPenaltiesLive);
+
+      renderActiveSponsorsList();
+      renderPenalties();
+    }
+
+    function showLiveAlert(text, tone = "cyan") {
+      state.liveAlertText = text;
+      state.liveAlertTone = tone;
+      state.liveAlertVisible = true;
+      persistAndSync();
+      clearTimeout(showLiveAlert._t);
+      showLiveAlert._t = setTimeout(() => {
+        state.liveAlertVisible = false;
+        persistAndSync();
+      }, 4200);
+    }
+
+    function triggerGoalBanner(teamLabel) {
+      state.goalBannerTeam = teamLabel;
+      state.goalBannerMin = `${currentMinute()}'`;
+      state.goalBannerVisible = true;
+      persistAndSync();
+      clearTimeout(triggerGoalBanner._t);
+      triggerGoalBanner._t = setTimeout(() => {
+        state.goalBannerVisible = false;
+        persistAndSync();
+      }, 4500);
+    }
+
+    window.addEventListener("storage", (e) => {
+      if ((e.key === ROOM_STORAGE_KEY || e.key === STORAGE_KEY) && e.newValue) {
+        try {
+          applyIncomingState(JSON.parse(e.newValue));
+        } catch (_) {}
+      }
+    });
+
+    if (bc) {
+      bc.onmessage = (ev) => {
+        if (ev.data && ev.data.type === "HUD_STATE" && ev.data.room === ROOM_ID) {
+          applyIncomingState(ev.data.payload);
+        }
+      };
+    }
+
+    setInterval(() => {
+      if (!state.running) return;
+      state.seconds += 1;
+      if (!isOverlayMode && state.autoStop && state.period === "1T" && state.seconds >= 45 * 60 + state.addedMinutes * 60) {
+        state.running = false;
+      }
+      if (!isOverlayMode) {
+        persistAndSync(false);
+      } else {
+        renderAll();
+      }
+    }, 1000);
+
+    setInterval(() => {
+      try {
+        const raw = localStorage.getItem(ROOM_STORAGE_KEY) || localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Number(parsed.updatedAt || 0) > Number(state.updatedAt || 0)) {
+          applyIncomingState(parsed);
+        }
+      } catch (_) {}
+    }, 400);
+
+    if (!isOverlayMode) {
+      $("homeNameInput")?.addEventListener("input", (e) => {
+        state.homeName = e.target.value || "LOCAL";
+        persistAndSync();
+      });
+
+      $("awayNameInput")?.addEventListener("input", (e) => {
+        state.awayName = e.target.value || "VISITANTE";
+        persistAndSync();
+      });
+
+      $("homeColorInput")?.addEventListener("input", (e) => {
+        state.homeColor = e.target.value;
+        persistAndSync();
+      });
+
+      $("awayColorInput")?.addEventListener("input", (e) => {
+        state.awayColor = e.target.value;
+        persistAndSync();
+      });
+
+      $("homeMinusBtn")?.addEventListener("click", () => {
+        state.homeScore = Math.max(0, state.homeScore - 1);
+        persistAndSync();
+      });
+
+      $("homePlusBtn")?.addEventListener("click", () => {
+        state.homeScore += 1;
+        persistAndSync();
+      });
+
+      $("awayMinusBtn")?.addEventListener("click", () => {
+        state.awayScore = Math.max(0, state.awayScore - 1);
+        persistAndSync();
+      });
+
+      $("awayPlusBtn")?.addEventListener("click", () => {
+        state.awayScore += 1;
+        persistAndSync();
+      });
+
+      $("resetScoreBtn")?.addEventListener("click", () => {
+        state.homeScore = 0;
+        state.awayScore = 0;
+        persistAndSync();
+      });
+
+      $("resetClockBtn")?.addEventListener("click", () => {
+        state.seconds = 0;
+        state.running = false;
+        persistAndSync();
+      });
+
+      $("resetAllBtn")?.addEventListener("click", () => {
+        const fresh = createInitialState();
+        fresh.updatedAt = Date.now();
+        Object.assign(state, fresh);
+        persistAndSync();
+      });
+
+      const scoreHomeGoal = () => {
+        state.homeScore += 1;
+        triggerGoalBanner(state.homeName.trim() || "LOCAL");
+      };
+
+      const scoreAwayGoal = () => {
+        state.awayScore += 1;
+        triggerGoalBanner(state.awayName.trim() || "VISITANTE");
+      };
+
+      $("homeGoalBtn")?.addEventListener("click", scoreHomeGoal);
+      $("awayGoalBtn")?.addEventListener("click", scoreAwayGoal);
+      $("evGoalHomeBtn")?.addEventListener("click", scoreHomeGoal);
+      $("evGoalAwayBtn")?.addEventListener("click", scoreAwayGoal);
+
+      $("triggerGoalDemoBtn")?.addEventListener("click", () => {
+        triggerGoalBanner(state.homeName.trim() || "LOCAL");
+      });
+
+      $("toggleClockBtn")?.addEventListener("click", () => {
+        state.running = !state.running;
+        persistAndSync();
+      });
+
+      $("set1TBtn")?.addEventListener("click", () => {
+        state.period = "1T";
+        state.seconds = 0;
+        persistAndSync();
+      });
+
+      $("set2TBtn")?.addEventListener("click", () => {
+        state.period = "2T";
+        state.seconds = 45 * 60;
+        persistAndSync();
+      });
+
+      $("setExtraBtn")?.addEventListener("click", () => {
+        state.period = "TE";
+        state.seconds = 90 * 60;
+        persistAndSync();
+      });
+
+      $("set1TEBtn")?.addEventListener("click", () => {
+        state.period = "1TE";
+        state.seconds = 90 * 60;
+        persistAndSync();
+      });
+
+      $("set2TEBtn")?.addEventListener("click", () => {
+        state.period = "2TE";
+        state.seconds = 105 * 60;
+        persistAndSync();
+      });
+
+      $("hudScaleSlider")?.addEventListener("input", (e) => {
+        state.hudScale = Number(e.target.value);
+        persistAndSync();
+      });
+
+      const applyCustomAdded = () => {
+        const raw = $("customAddedInput")?.value;
+        const val = Math.max(0, Math.min(99, parseInt(raw, 10) || 0));
+        state.addedMinutes = val;
+        persistAndSync();
+      };
+
+      $("applyCustomAddedBtn")?.addEventListener("click", applyCustomAdded);
+      $("customAddedInput")?.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") applyCustomAdded();
+      });
+      $("clearAddedBtn")?.addEventListener("click", () => {
+        state.addedMinutes = 0;
+        if ($("customAddedInput")) $("customAddedInput").value = "";
+        persistAndSync();
+      });
+
+      document.querySelectorAll(".added-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const val = Number(btn.dataset.added);
+          state.addedMinutes = state.addedMinutes === val && val > 0 ? 0 : val;
+          if ($("customAddedInput")) {
+            $("customAddedInput").value = state.addedMinutes > 0 ? String(state.addedMinutes) : "";
+          }
+          persistAndSync();
+        });
+      });
+
+      $("autoStopCheckbox")?.addEventListener("change", (e) => {
+        state.autoStop = e.target.checked;
+        persistAndSync();
+      });
+
+      $("loopToggle")?.addEventListener("change", (e) => {
+        state.loopEnabled = e.target.checked;
+        persistAndSync();
+      });
+
+      $("cycleDurationSlider")?.addEventListener("input", (e) => {
+        state.cycleDuration = Number(e.target.value);
+        persistAndSync();
+      });
+
+      $("bandImagePickBtn")?.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        const inp = $("bandImageInput");
+        if (inp) {
+          inp.value = "";
+          inp.click();
+        }
+      });
+
+      $("bandImageInput")?.addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        if ($("bandImageName")) $("bandImageName").value = file.name;
+        const reader = new FileReader();
+        reader.onload = () => {
+          state.bandImageUrl = reader.result;
+          persistAndSync();
+        };
+        reader.readAsDataURL(file);
+      });
+
+      $("clearBandImageBtn")?.addEventListener("click", () => {
+        state.bandImageUrl = "";
+        if ($("bandImageInput")) $("bandImageInput").value = "";
+        if ($("bandImageName")) $("bandImageName").value = "Sin imagen de fondo";
+        persistAndSync();
+      });
+
+      const addSponsorFromInput = (inputId, colorId) => {
+        const name = $(inputId)?.value.trim();
+        if (!name) return;
+        state.sponsors.push({ name, color: $(colorId)?.value || "#22d3ee" });
+        $(inputId).value = "";
+        persistAndSync();
+      };
+
+      $("quickAddSponsorBtn")?.addEventListener("click", () => addSponsorFromInput("quickSponsorInput", "quickSponsorColor"));
+      $("quickSponsorInput")?.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") addSponsorFromInput("quickSponsorInput", "quickSponsorColor");
+      });
+
+      $("clearAllSponsorsBtn")?.addEventListener("click", () => {
+        state.sponsors = [];
+        persistAndSync();
+      });
+
+      $("showPenaltiesLiveCheckbox")?.addEventListener("change", (e) => {
+        state.showPenaltiesLive = e.target.checked;
+        persistAndSync();
+      });
+
+      $("showPenaltiesTabCheckbox")?.addEventListener("change", (e) => {
+        state.showPenaltiesLive = e.target.checked;
+        persistAndSync();
+      });
+
+      $("copyLinkBtn")?.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText($("overlayUrl").textContent);
+          $("copyLinkBtn").textContent = "¡COPIADO!";
+          setTimeout(() => ($("copyLinkBtn").textContent = "COPIAR ENLACE"), 1500);
+        } catch {
+          $("copyLinkBtn").textContent = "LISTO";
+        }
+      });
+
+      document.querySelectorAll(".nav-tab").forEach((tab) => {
+        tab.addEventListener("click", () => {
+          document.querySelectorAll(".nav-tab").forEach((t) => t.classList.remove("active"));
+          tab.classList.add("active");
+          const target = tab.dataset.tab;
+          document.querySelectorAll(".tab-view").forEach((view) => {
+            view.classList.toggle("hidden", view.id !== `tab-${target}`);
+          });
+        });
+      });
+
+      $("yellowHomeBtn")?.addEventListener("click", () => {
+        state.homeYellow = (state.homeYellow || 0) + 1;
+        showLiveAlert(`🟨 Amarilla · ${state.homeName.trim()} (${currentMinute()}')`, "yellow");
+      });
+      $("yellowAwayBtn")?.addEventListener("click", () => {
+        state.awayYellow = (state.awayYellow || 0) + 1;
+        showLiveAlert(`🟨 Amarilla · ${state.awayName.trim()} (${currentMinute()}')`, "yellow");
+      });
+      $("redHomeBtn")?.addEventListener("click", () => {
+        state.homeRed = (state.homeRed || 0) + 1;
+        showLiveAlert(`🟥 Roja · ${state.homeName.trim()} (${currentMinute()}')`, "red");
+      });
+      $("redAwayBtn")?.addEventListener("click", () => {
+        state.awayRed = (state.awayRed || 0) + 1;
+        showLiveAlert(`🟥 Roja · ${state.awayName.trim()} (${currentMinute()}')`, "red");
+      });
+      $("subHomeBtn")?.addEventListener("click", () => {
+        showLiveAlert(`🔄 Cambio · ${state.homeName.trim()} (${currentMinute()}')`, "cyan");
+      });
+      $("subAwayBtn")?.addEventListener("click", () => {
+        showLiveAlert(`🔄 Cambio · ${state.awayName.trim()} (${currentMinute()}')`, "cyan");
+      });
+      $("resetCardsBtn")?.addEventListener("click", () => {
+        state.homeYellow = 0;
+        state.homeRed = 0;
+        state.awayYellow = 0;
+        state.awayRed = 0;
+        persistAndSync();
+      });
+
+      const recordPenalty = (side, outcome) => {
+        if (!state.penalties) state.penalties = { home: [], away: [], history: [] };
+        state.showPenaltiesLive = true;
+        state.penalties[side].push(outcome);
+        state.penalties.history.push(side);
+        persistAndSync();
+      };
+
+      $("penHomeGoalBtn")?.addEventListener("click", () => recordPenalty("home", "goal"));
+      $("penHomeMissBtn")?.addEventListener("click", () => recordPenalty("home", "miss"));
+      $("penAwayGoalBtn")?.addEventListener("click", () => recordPenalty("away", "goal"));
+      $("penAwayMissBtn")?.addEventListener("click", () => recordPenalty("away", "miss"));
+
+      $("penUndoBtn")?.addEventListener("click", () => {
+        if (!state.penalties?.history?.length) return;
+        const lastSide = state.penalties.history.pop();
+        state.penalties[lastSide].pop();
+        persistAndSync();
+      });
+
+      $("penResetBtn")?.addEventListener("click", () => {
+        state.penalties = { home: [], away: [], history: [] };
+        persistAndSync();
+      });
+    }
+
+    // Start cleanly at 00:00 and 0 - 0 unless loading an active room state (and clear stale state when ?fresh=1 is passed)
+    if (isFreshSession && !isOverlayMode) {
+      try {
+        localStorage.removeItem(ROOM_STORAGE_KEY);
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (_) {}
+    } else {
+      try {
+        const saved = localStorage.getItem(ROOM_STORAGE_KEY) || localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          Object.assign(state, parsed);
+          if (parsed.penalties) state.penalties = parsed.penalties;
+          if (Array.isArray(parsed.sponsors)) state.sponsors = parsed.sponsors;
+        }
+      } catch (_) {}
+    }
+
+    try {
+      const h = window.location.hash || "";
+      const match = h.match(/[#&]s=([A-Za-z0-9\-_]+)/);
+      if (match && match[1]) {
+        let b64 = match[1].replace(/-/g, "+").replace(/_/g, "/");
+        while (b64.length % 4) b64 += "=";
+        const jsonStr = decodeURIComponent(escape(atob(b64)));
+        const parsedHash = JSON.parse(jsonStr);
+        if (parsedHash && typeof parsedHash === "object") {
+          Object.assign(state, parsedHash);
+          if (parsedHash.penalties) state.penalties = parsedHash.penalties;
+          if (Array.isArray(parsedHash.sponsors)) state.sponsors = parsedHash.sponsors;
+        }
+      }
+    } catch (_) {}
+
+    if (isOverlayMode) {
+      setOverlaySignalBadge();
+      startRemoteRelayListener();
+      renderAll();
+    } else {
+      connectRelaySocket();
+      persistAndSync();
+    }
+  </script>
+</body>
+</html>
